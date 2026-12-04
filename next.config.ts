@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { RETIRED_WORK_SLUGS } from "./src/lib/retired-slugs";
 
 const securityHeaders = [
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
@@ -32,7 +33,7 @@ const nextConfig: NextConfig = {
   // 2026-08-19: シリーズ名（cast/trace/ordinary）をやめて年でまとめた。
   // 3つとも公開済みでサイトマップにも載っていたURLなので、消さずに転送する。
   async redirects() {
-    return ["cast", "trace", "ordinary"].map((slug) => ({
+    return RETIRED_WORK_SLUGS.map((slug) => ({
       source: `/works/${slug}`,
       destination: "/works/2026",
       permanent: true,
