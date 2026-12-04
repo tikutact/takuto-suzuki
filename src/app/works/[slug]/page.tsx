@@ -4,11 +4,14 @@ import JsonLd from "@/components/JsonLd";
 import BackLink from "@/components/BackLink";
 import { seriesLd, breadcrumb } from "@/lib/structured-data";
 import { getAllSeries, getSeries, type WorksLayout } from "@/lib/works";
+import { assertWorkPhotosExist } from "@/lib/works-files";
 
 type Props = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
-  return getAllSeries().map((s) => ({ slug: s.slug }));
+  const series = getAllSeries();
+  assertWorkPhotosExist(series);
+  return series.map((s) => ({ slug: s.slug }));
 }
 
 // works.json が全シリーズを列挙する閉じた世界なので、未知のslugは即404にする

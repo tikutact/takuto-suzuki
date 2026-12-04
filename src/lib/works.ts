@@ -1,4 +1,5 @@
 import manifest from "@/content/works.json";
+import { RETIRED_WORK_SLUGS } from "./retired-slugs";
 
 // Works セクションの唯一のソースオブトゥルース。works/page.tsx・works/[slug]/page.tsx・
 // Nav.tsx・sitemap.ts が全部ここから読む（2026-08-19〜29に4箇所バラバラだった反省）。
@@ -13,8 +14,8 @@ type RawSeries = {
   layout: WorksLayout;
   year: string;
   photos: string[];
-  sub?: string;
-  cover?: string;
+  sub?: string | null;
+  cover?: string | null;
 };
 
 export type Series = {
@@ -29,11 +30,16 @@ export type Series = {
 
 const LAYOUTS: WorksLayout[] = ["grid", "stack"];
 
+const isLocalPath = (v: unknown): v is string => typeof v === "string" && v.startsWith("/");
+
 function resolve(raw: RawSeries): Series {
   if (!raw.slug || typeof raw.slug !== "string") {
     throw new Error(`works.json: a series is missing a valid "slug"`);
   }
-  if (!raw.title || typeof raw.title !== "string") {
+  if ((RETIRED_WORK_SLUGS as readonly string[]).includes(raw.slug)) {
+    throw new Error(`works.json: slug "${raw.slug}" is redirected to /works/2026 in next.config.ts (use another slug)`);
+  }
+  if (typeof raw.title !== "string" || !raw.title.trim()) {
     throw new Error(`works.json: series "${raw.slug}" is missing a "title"`);
   }
   if (!LAYOUTS.includes(raw.layout)) {
@@ -41,8 +47,24 @@ function resolve(raw: RawSeries): Series {
       `works.json: series "${raw.slug}" has unknown layout "${raw.layout}" (expected ${LAYOUTS.join(" | ")})`
     );
   }
+  if (!raw.year || typeof raw.year !== "string") {
+    throw new Error(`works.json: series "${raw.slug}" is missing a "year"`);
+  }
   if (!Array.isArray(raw.photos) || raw.photos.length === 0) {
     throw new Error(`works.json: series "${raw.slug}" has no photos`);
+  }
+  // 写真は next/image の src にそのまま渡すので、"/" で始まる文字列以外は壊れたページになる
+  for (const p of raw.photos) {
+    if (!isLocalPath(p)) {
+      throw new Error(`works.json: series "${raw.slug}" has an invalid photo path ${JSON.stringify(p)}`);
+    }
+  }
+  // sub・cover は無い・null なら既定に戻す。あるなら形を確かめる
+  if (raw.sub != null && typeof raw.sub !== "string") {
+    throw new Error(`works.json: series "${raw.slug}" has a non-string "sub"`);
+  }
+  if (raw.cover != null && !isLocalPath(raw.cover)) {
+    throw new Error(`works.json: series "${raw.slug}" has an invalid cover ${JSON.stringify(raw.cover)}`);
   }
   return {
     ...raw,
@@ -63,7 +85,12 @@ function resolve(raw: RawSeries): Series {
 // 変更するときは works-desk の並べ替えUIか、直接 works.json を編集する。
 
 export function getAllSeries(): Series[] {
-  const series = (manifest as RawSeries[]).map(resolve);
+  // JSON の推論型（全件 null の sub など）でキャストが型エラーにならないよう unknown を経由し、形は resolve で確かめる
+  const series = (manifest as unknown as RawSeries[]).map(resolve);
+  // 全シリーズが消えた（手編集の事故など）まま出すと、公開済みの /works/* が全部404になるので止める
+  if (series.length === 0) {
+    throw new Error("works.json: no series (refusing to build an empty /works)");
+  }
   const seen = new Set<string>();
   for (const s of series) {
     if (seen.has(s.slug)) {
