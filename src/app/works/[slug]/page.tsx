@@ -5,6 +5,7 @@ import BackLink from "@/components/BackLink";
 import { seriesLd, breadcrumb } from "@/lib/structured-data";
 import { getAllSeries, getSeries, type WorksLayout } from "@/lib/works";
 import { assertWorkPhotosExist } from "@/lib/works-files";
+import { pageMetadata } from "@/lib/page-metadata";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -16,6 +17,18 @@ export function generateStaticParams() {
 
 // works.json が全シリーズを列挙する閉じた世界なので、未知のslugは即404にする
 export const dynamicParams = false;
+
+export async function generateMetadata({ params }: Props) {
+  const { slug } = await params;
+  const series = getSeries(slug);
+  if (!series) return {};
+  // 「2026」のように数字だけの題名は、それだけだと何のページか分からないので Works を前に付ける
+  const name = /^\d+$/.test(series.title) ? `Works ${series.title}` : series.title;
+  return pageMetadata(
+    `${name} — TAKUTO SUZUKI`,
+    `${series.title} — ${series.sub}. By Takuto Suzuki.`,
+  );
+}
 
 const LAYOUT: Record<
   WorksLayout,

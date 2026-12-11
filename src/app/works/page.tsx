@@ -3,6 +3,12 @@ import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumb } from "@/lib/structured-data";
 import { getAllSeries } from "@/lib/works";
+import { pageMetadata } from "@/lib/page-metadata";
+
+export const metadata = pageMetadata(
+  "Works — TAKUTO SUZUKI",
+  "Photographic works by Takuto Suzuki.",
+);
 
 export default function Works() {
   const series = getAllSeries();
