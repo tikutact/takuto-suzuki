@@ -1,6 +1,12 @@
 import Image from "next/image";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumb } from "@/lib/structured-data";
+import { pageMetadata } from "@/lib/page-metadata";
+
+export const metadata = pageMetadata(
+  "Biography — TAKUTO SUZUKI",
+  "Biography of Takuto Suzuki, photographer.",
+);
 
 export default function About() {
   return (
